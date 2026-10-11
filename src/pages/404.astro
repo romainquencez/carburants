@@ -1,0 +1,51 @@
+---
+import Layout from '../layouts/Layout.astro';
+import RechercheCommune from '../components/RechercheCommune.astro';
+import Icone from '../components/Icone.astro';
+import {GRANDES_VILLES, SITE_NAME} from '../constants.ts';
+---
+<Layout title={`Page introuvable - ${SITE_NAME}`} description="Cette page n'existe pas ou a été déplacée." noindex>
+  <Fragment slot="bandeau">
+    <p class="surtitre"><Icone nom="Fuel" /> Erreur 404</p>
+    <h1>Page introuvable</h1>
+    <p class="sous-titre">Cette page n'existe pas ou a été déplacée. Cherchez votre commune pour retrouver les prix des carburants près de chez vous.</p>
+  </Fragment>
+
+  <section class="page-404" aria-label="Rechercher une commune">
+    <RechercheCommune />
+  </section>
+
+  <section aria-labelledby="titre-grandes-villes-404">
+    <h2 id="titre-grandes-villes-404">Les grandes villes</h2>
+    <ul class="liens-404">
+      {GRANDES_VILLES.map(({nom, slug}) => (
+        <li><a href={`/communes/${slug}`}>{nom}</a></li>
+      ))}
+    </ul>
+    <p>
+      <a class="bouton" href="/"><Icone nom="House" /> Retour à l'accueil</a>
+      <a class="bouton" href="/communes"><Icone nom="List" /> Toutes les communes</a>
+    </p>
+  </section>
+</Layout>
+
+<style>
+  .page-404 {
+    margin: 2rem 0;
+  }
+
+  .liens-404 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  section p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+  }
+</style>

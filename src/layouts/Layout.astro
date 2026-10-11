@@ -14,6 +14,8 @@ interface Props {
 	typePage?: string;
 	// contenu principal de la page en schema.org (station, liste, article…), ajouté au graphe
 	schema?: Noeud[];
+	// page à ne pas indexer (404…)
+	noindex?: boolean;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
 	fil,
 	typePage = 'WebPage',
 	schema = [],
+	noindex = false,
 } = Astro.props;
 
 // URL canonique : sans extension ni barre finale (build.format « file », trailingSlash « never »)
@@ -63,10 +66,10 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 		<!-- SEO -->
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<link rel="canonical" href={canonique} />
+		{!noindex && <link rel="canonical" href={canonique} />}
 
 		<!-- Instructions pour les robots d'indexation -->
-		<meta name="robots" content="index, follow">
+		<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'}>
 
 		<!-- Balises Open Graph (Facebook, LinkedIn, Discord, etc.) -->
 		<meta property="og:type" content="website">
