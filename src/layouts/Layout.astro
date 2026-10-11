@@ -3,6 +3,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/bricolage-grotesque'
 import '../styles/global.css'
 import {DESCRIPTION, GRANDES_VILLES, SITE_NAME} from "../constants.ts";
+import {formatGeneration} from "../functions/format.ts";
 import {absolue, editeur, filAriane, ID_SITE, serialiser, site, type Etape, type Noeud} from "../functions/schema.ts";
 
 interface Props {
@@ -49,6 +50,9 @@ const graphe: Noeud[] = [
 	...schema,
 ];
 
+// date de génération de la page (au build pour le site statique), en meta et dans le pied de page
+const generation = new Date();
+
 // lien de navigation actif, pour aria-current
 const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'page' : undefined;
 ---
@@ -74,6 +78,8 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
+		<!-- date et heure de génération de la page (ISO 8601, UTC) : au build pour le site statique -->
+		<meta name="generated" content={generation.toISOString()} />
 		<!-- barre du navigateur mobile : vert du haut de page (--nuit), clair et sombre -->
 		<meta name="theme-color" content="#062b28" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#031a18" media="(prefers-color-scheme: dark)" />
@@ -168,6 +174,9 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 				</div>
 				<p class="pied-bas">
 					Prix issus des données ouvertes du ministère de l'Économie (prix-carburants.gouv.fr). Seul le prix affiché à la pompe fait foi.
+				</p>
+				<p class="pied-generation">
+					Page générée le <time datetime={generation.toISOString()}>{formatGeneration(generation)}</time>
 				</p>
 			</div>
 		</footer>

@@ -25,6 +25,12 @@ export const formatCreneau = ({ouverture, fermeture}: {ouverture: string, fermet
 /** date de l'API → « 10 octobre 2026 à 14:40 » (heure de Paris) */
 export const formatDateHeure = (iso: string) => dateHeureFormat.format(new Date(iso));
 
+const generationJour = new Intl.DateTimeFormat('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris'});
+const generationHeure = new Intl.DateTimeFormat('fr-FR', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris'});
+
+/** vraie date (pas une date de l'API) → « 11/10/2026 à 12:04 », à l'heure de Paris */
+export const formatGeneration = (date: Date) => `${generationJour.format(date)} à ${generationHeure.format(date)}`;
+
 /** date de l'API → « 2026-10-06T14:40:28 », heure locale sans le faux décalage, pour l'attribut datetime */
 export const dateLocale = (iso: string) => iso.slice(0, 19);
 
