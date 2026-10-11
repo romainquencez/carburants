@@ -7,7 +7,7 @@ import getArticles from '../functions/articles.ts';
 import getCommunes from '../imports/communes.ts';
 import getPointsDeVente from '../imports/pointsDeVente.ts';
 import nearestN from '../functions/nearest.ts';
-import {adresseLisible, formatDateHeure, formatPrix} from '../functions/format.ts';
+import {adresseLisible, dateLocale, formatMaj, formatPrix} from '../functions/format.ts';
 import {CARBURANTS, GRANDES_VILLES} from '../constants.ts';
 
 const derniersArticles = (await getArticles()).slice(0, 3);
@@ -28,7 +28,6 @@ const vitrine = CARBURANTS.flatMap(({nom}) => {
   }
   return meilleur ? [{nom, ...meilleur}] : [];
 }).slice(0, 5);
-const majVitrine = vitrine.map((v) => v.maj).filter((m): m is string => m !== null).toSorted().at(-1);
 ---
 <Layout title="Où faire mon plein : le carburant le moins cher près de chez vous">
   <div class="hero" slot="bandeau">
@@ -54,16 +53,18 @@ const majVitrine = vitrine.map((v) => v.maj).filter((m): m is string => m !== nu
           <span class="en-direct">Officiel</span>
         </div>
         <ul>
-          {vitrine.map(({nom, prix, station}) => (
+          {vitrine.map(({nom, prix, maj, station}) => (
             <li>
               <span class={`pastille carburant-${nom.toLowerCase()}`}>{nom}</span>
-              <a class="station-nom" href={`/points-de-vente/${station.slug}`}>{station.nom ?? adresseLisible(station.adresse)} · {adresseLisible(station.ville)}</a>
+              <span class="vitrine-station">
+                <a class="station-nom" href={`/points-de-vente/${station.slug}`}>{station.nom ?? adresseLisible(station.adresse)} · {adresseLisible(station.ville)}</a>
+                {maj && <time class="maj" datetime={dateLocale(maj)}>{formatMaj(maj)}</time>}
+              </span>
               <span class="valeur">{formatPrix(prix)}</span>
             </li>
           ))}
         </ul>
         <p class="vitrine-pied">
-          {majVitrine && <>Relevé du {formatDateHeure(majVitrine)}. </>}
           <a href={`/communes/${villeVitrine.slug}`}>Voir toutes les stations</a>
         </p>
       </aside>

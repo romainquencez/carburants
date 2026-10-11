@@ -229,8 +229,10 @@ svg {
     radial-gradient(60rem 30rem at 100% -10%, rgb(245 158 11 / 0.18), transparent 60%),
     radial-gradient(50rem 30rem at -10% 110%, rgb(20 184 166 / 0.28), transparent 60%),
     linear-gradient(180deg, var(--nuit) 0%, var(--nuit-2) 100%);
-  overflow: hidden;
-  isolation: isolate;
+  /* coupe le halo incliné de la vitrine sur les côtés, mais laisse déborder vers le bas
+     les suggestions de la recherche, qui passent au-dessus du contenu de la page */
+  overflow-x: clip;
+  z-index: 1;
 }
 
 /* trame de points discrète */
@@ -841,6 +843,16 @@ td.nombre {
   border-top: 1px dashed var(--bordure);
 }
 
+.vitrine-station {
+  display: grid;
+  min-width: 0;
+}
+
+.vitrine .maj {
+  font-size: 0.75rem;
+  color: var(--texte-doux);
+}
+
 .vitrine .station-nom {
   font-size: 0.875rem;
   color: var(--texte-doux);
@@ -862,7 +874,9 @@ td.nombre {
   color: var(--texte-doux);
 }
 
+/* la carte est claire : on annule le lien blanc du bandeau */
 .vitrine-pied a {
+  color: var(--primary-texte);
   font-weight: 600;
 }
 
