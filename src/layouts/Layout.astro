@@ -74,6 +74,9 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
+		<!-- barre du navigateur mobile : vert du haut de page (--nuit), clair et sombre -->
+		<meta name="theme-color" content="#062b28" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#031a18" media="(prefers-color-scheme: dark)" />
 
 		<!-- Favicons -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
