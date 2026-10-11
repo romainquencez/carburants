@@ -130,6 +130,8 @@ async function fetchPointsDeVente() {
       horaires: item.horaires,
       horairesJours: parseHoraires(item.horaires),
       departement: item.departement,
+      // quelques stations n'ont pas de département : on le déduit du code postal (sauf en Corse, 2A ou 2B)
+      codeDepartement: item.code_departement ?? (item.cp && !item.cp.startsWith('20') ? item.cp.slice(0, 2) : null),
       nom,
       services: item.services_service ?? [],
       automate24: item.horaires_automate_24_24 === 'Oui',

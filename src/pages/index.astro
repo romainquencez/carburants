@@ -7,6 +7,7 @@ import getArticles from '../functions/articles.ts';
 import getCommunes from '../imports/communes.ts';
 import getPointsDeVente from '../imports/pointsDeVente.ts';
 import nearestN from '../functions/nearest.ts';
+import prixRecent from '../functions/prixRecent.ts';
 import {adresseLisible, dateLocale, formatMaj, formatPrix} from '../functions/format.ts';
 import {CARBURANTS, GRANDES_VILLES} from '../constants.ts';
 
@@ -20,15 +21,11 @@ const nombre = new Intl.NumberFormat('fr-FR');
 const VILLE_VITRINE = GRANDES_VILLES[0];
 const villeVitrine = communes.find((c) => c.slug === VILLE_VITRINE.slug);
 const autour = villeVitrine ? nearestN(villeVitrine, pointsDeVente, 40) : [];
-// un prix que la station ne met plus à jour reste souvent le plus bas (les prix ont monté depuis) :
-// on n'affiche que des prix de moins de 7 jours
-const AGE_MAX_VITRINE = 7 * 24 * 60 * 60 * 1000;
-const recent = (maj: string | null) => maj !== null && Date.now() - Date.parse(maj) < AGE_MAX_VITRINE;
 const vitrine = CARBURANTS.flatMap(({nom}) => {
   let meilleur: { prix: number, maj: string | null, station: typeof autour[number]['point'] } | null = null;
   for (const {point} of autour) {
     const c = point.carburants.find((c) => c.nom === nom);
-    if (c?.prix != null && !c.rupture && recent(c.maj) && (!meilleur || c.prix < meilleur.prix)) meilleur = {prix: c.prix, maj: c.maj, station: point};
+    if (c?.prix != null && !c.rupture && prixRecent(c.maj) && (!meilleur || c.prix < meilleur.prix)) meilleur = {prix: c.prix, maj: c.maj, station: point};
   }
   return meilleur ? [{nom, ...meilleur}] : [];
 }).slice(0, 5);

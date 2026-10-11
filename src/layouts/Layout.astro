@@ -121,6 +121,7 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 				<div class="conteneur">
 					<a class="marque" href="/"><img src="/logo.svg" alt="" width="32" height="32" />{SITE_NAME}</a>
 					<nav aria-label="Navigation principale" class="nav-principale">
+						<a href="/departements" aria-current={rubrique('/departements')}>Départements</a>
 						<a href="/communes" aria-current={rubrique('/communes')}>Communes</a>
 						<a href="/blog" aria-current={rubrique('/blog')}>Blog</a>
 					</nav>

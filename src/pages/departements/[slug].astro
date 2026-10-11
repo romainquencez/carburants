@@ -1,0 +1,141 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Icone from '../../components/Icone.astro';
+import getDepartements from "../../imports/departements.ts";
+import getPointsDeVente from "../../imports/pointsDeVente.ts";
+import type {Departement, NomCarburant, PointDeVente} from "../../interfaces.ts";
+import {adresseLisible, dateLocale, formatMaj, formatPrix} from "../../functions/format.ts";
+import prixRecent, {AGE_MAX_JOURS} from "../../functions/prixRecent.ts";
+import {CARBURANTS} from "../../constants.ts";
+import {absolue, listeStations, type Etape} from "../../functions/schema.ts";
+
+// nombre de stations les moins chères affichées par carburant
+const NOMBRE_MOINS_CHERES = 5;
+
+interface Props {
+  departement: Departement,
+  pointsDeVente: PointDeVente[],
+}
+
+const {departement, pointsDeVente} = Astro.props;
+
+export async function getStaticPaths() {
+  const departements = await getDepartements();
+  const pointsDeVente = await getPointsDeVente();
+  const parDepartement = Map.groupBy(pointsDeVente, (pdv) => pdv.codeDepartement);
+  // pas de page sans station (les départements d'outre-mer ne sont pas dans le flux des prix)
+  return departements
+    .filter(({code}) => parDepartement.has(code))
+    .map((departement) => ({
+      params: {slug: departement.slug},
+      props: {departement, pointsDeVente: parDepartement.get(departement.code)!},
+    }));
+}
+
+// pour chaque carburant : prix moyen et stations les moins chères, sur les seuls prix récents
+const parCarburant = CARBURANTS.flatMap(({nom}) => {
+  const offres: { prix: number, maj: string, station: PointDeVente }[] = [];
+  for (const station of pointsDeVente) {
+    const c = station.carburants.find((c) => c.nom === nom);
+    if (c?.prix != null && !c.rupture && prixRecent(c.maj)) offres.push({prix: c.prix, maj: c.maj!, station});
+  }
+  if (offres.length === 0) return [];
+  const moyenne = offres.reduce((somme, {prix}) => somme + prix, 0) / offres.length;
+  const moinsCheres = offres.toSorted((a, b) => a.prix - b.prix).slice(0, NOMBRE_MOINS_CHERES);
+  return [{nom: nom as NomCarburant, moyenne, nombre: offres.length, moinsCheres}];
+});
+
+// « 1 station », « 72 stations » ; le pluriel est fourni quand il n'est pas régulier (« stations-service »)
+const pluriel = (n: number, singulier: string, pluriel = `${singulier}s`) => `${n} ${n > 1 ? pluriel : singulier}`;
+const url = `/departements/${departement.slug}`;
+const fil: Etape[] = [{nom: 'Accueil', url: '/'}, {nom: 'Départements', url: '/departements'}, {nom: departement.nom}];
+const title = `Prix des carburants : ${departement.nom} (${departement.code})`;
+const description = `Prix moyen du gazole, SP95, SP98, E10, E85 et GPLc et stations-service les moins chères du département ${departement.nom} (${departement.code}).`;
+// stations mises en avant, sans doublon, pour les données structurées
+const stationsAffichees = [...new Set(parCarburant.flatMap(({moinsCheres}) => moinsCheres.map(({station}) => station)))];
+---
+<Layout title={title} description={description} typePage="CollectionPage" fil={fil} schema={[listeStations(stationsAffichees, absolue(url), `Stations-service les moins chères : ${departement.nom}`)]}>
+  <Fragment slot="bandeau">
+    <p class="surtitre"><Icone nom="MapPin" /> Département {departement.code} · {pluriel(pointsDeVente.length, 'station-service', 'stations-service')}</p>
+    <h1>Prix des carburants : {departement.nom}</h1>
+    {parCarburant.length > 0 && (
+      <section aria-labelledby="titre-moyennes">
+        <h2 id="titre-moyennes" class="titre-libelle">Prix moyen dans le département</h2>
+        <ul class="meilleurs-prix">
+          {parCarburant.map(({nom, moyenne, nombre}) => (
+            <li>
+              <a class="meilleur-prix" href={`#carburant-${nom.toLowerCase()}`}>
+                <span class={`pastille carburant-${nom.toLowerCase()}`}>{nom}</span>
+                <span class="valeur">{formatPrix(moyenne)}</span>
+                <span class="station-nom">sur {pluriel(nombre, 'station')}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </Fragment>
+
+  {parCarburant.length === 0 ? (
+    <p class="carte vide note">Aucun prix récent dans ce département.</p>
+  ) : (
+    <>
+      <p class="note">Prix au litre mis à jour depuis moins de {AGE_MAX_JOURS} jours : les prix plus anciens ne sont pas pris en compte.</p>
+      {parCarburant.map(({nom, moyenne, moinsCheres}) => (
+        <section aria-labelledby={`carburant-${nom.toLowerCase()}`}>
+          <div class="section-titre">
+            <h2 id={`carburant-${nom.toLowerCase()}`}>{nom} : {moinsCheres.length > 1 ? `les ${moinsCheres.length} stations les moins chères` : 'la station la moins chère'}</h2>
+            <p class="note" style="margin: 0">Moyenne : {formatPrix(moyenne)}</p>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Station</th>
+                <th scope="col">Prix</th>
+                <th scope="col">Mise à jour</th>
+              </tr>
+            </thead>
+            <tbody>
+              {moinsCheres.map(({prix, maj, station}) => (
+                <tr>
+                  <th scope="row">
+                    <a href={`/points-de-vente/${station.slug}`}>{station.nom ?? 'Station-service'}</a>
+                    <span class="station-lieu">{adresseLisible(station.adresse)}, {station.codePostal} {adresseLisible(station.ville)}</span>
+                  </th>
+                  <td class="nombre">{formatPrix(prix)}</td>
+                  <td class="note"><time datetime={dateLocale(maj)}>{formatMaj(maj).replace('maj ', '')}</time></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
+    </>
+  )}
+
+  <aside class="appel">
+    <div>
+      <h2>Trouvez les stations près de chez vous</h2>
+      <p>Comparez les prix des stations les plus proches de votre commune.</p>
+    </div>
+    <a class="bouton accent" href="/"><Icone nom="Search" /> Rechercher une commune</a>
+  </aside>
+</Layout>
+
+<style>
+  .station-lieu {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--texte-doux);
+  }
+
+  /* trois colonnes à loger sur les petits écrans */
+  @media (max-width: 40rem) {
+    th,
+    td {
+      padding-inline: 0.65rem;
+    }
+  }
+</style>

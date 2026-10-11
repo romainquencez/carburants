@@ -1337,8 +1337,20 @@ main .recherche input {
 }
 
 @media (max-width: 40rem) {
+  /* nom du site sur une ligne, la navigation passe dessous si la place manque */
+  .entete .conteneur {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 0.5rem;
+  }
+
   .marque {
     font-size: 1.05rem;
+    white-space: nowrap;
+  }
+
+  .nav-principale {
+    margin-left: -0.6rem;
   }
 
   .entete .marque img {

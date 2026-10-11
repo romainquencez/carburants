@@ -25,6 +25,15 @@ export interface CommuneAPI {
 }
 
 /**
+ * -- Départements
+ */
+export interface Departement {
+  nom: string
+  code: string
+  slug: string
+}
+
+/**
  * -- Points de vente de carburants
  */
 interface Jour {
@@ -85,6 +94,8 @@ export interface PointDeVente {
   nom: string | null
   horairesJours: HorairesJour[]
   departement: string
+  // code du département, ex. « 89 », « 2A » (null si inconnu)
+  codeDepartement: string | null
   carburants: Carburant[]
   automate24: boolean
   latitude: number

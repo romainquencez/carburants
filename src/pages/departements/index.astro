@@ -1,0 +1,47 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import getDepartements from "../../imports/departements.ts";
+import getPointsDeVente from "../../imports/pointsDeVente.ts";
+
+const departements = await getDepartements();
+const pointsDeVente = await getPointsDeVente();
+
+// nombre de stations par département ; sans station, pas de page (outre-mer)
+const nombreStations = new Map<string | null, number>();
+for (const {codeDepartement} of pointsDeVente) nombreStations.set(codeDepartement, (nombreStations.get(codeDepartement) ?? 0) + 1);
+const avecStations = departements.filter(({code}) => nombreStations.has(code));
+---
+<Layout title="Prix des carburants par département" description="Tous les départements de France : prix moyen de chaque carburant et stations-service les moins chères." typePage="CollectionPage" fil={[{nom: 'Accueil', url: '/'}, {nom: 'Départements'}]}>
+  <Fragment slot="bandeau">
+    <h1>Tous les départements</h1>
+    <p class="sous-titre">Choisissez un département pour voir le prix moyen de chaque carburant et ses stations-service les moins chères.</p>
+  </Fragment>
+  <ul class="liens liste-departements">
+    {avecStations.map(({nom, code, slug}) => (
+      <li>
+        <a href={`/departements/${slug}`}><span class="code">{code}</span> {nom}</a>
+      </li>
+    ))}
+  </ul>
+  <p class="note">Les départements d'outre-mer, dont les prix des carburants sont réglementés, ne figurent pas dans les données officielles.</p>
+</Layout>
+
+<style>
+  .liste-departements {
+    columns: 3 16rem;
+    column-gap: 2rem;
+    margin-top: 1rem;
+  }
+
+  .liste-departements li {
+    break-inside: avoid;
+  }
+
+  .code {
+    display: inline-block;
+    min-width: 2.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--texte-doux);
+  }
+</style>
