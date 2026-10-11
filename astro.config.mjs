@@ -5,11 +5,8 @@ import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-  build: {
-    format: 'file',
-  },
+  outDir: process.argv.includes('dev') ? './dist' : '/var/www/ou-faire-le-plein.fr',
   site: URL,
-  trailingSlash: 'never',
   compressHTML: true,
   integrations: [sitemap()]
 });
