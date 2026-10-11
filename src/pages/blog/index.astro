@@ -1,0 +1,17 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ListeArticles from '../../components/ListeArticles.astro';
+import getArticles from '../../functions/articles.ts';
+import {blog} from '../../functions/schema.ts';
+
+const articles = await getArticles();
+---
+<Layout title="Blog : conseils et actualités carburants" description="Conseils pour payer son carburant moins cher, comprendre les prix et consommer moins." typePage="CollectionPage" fil={[{nom: 'Accueil', url: '/'}, {nom: 'Blog'}]} schema={[blog(articles)]}>
+  <Fragment slot="bandeau">
+    <h1>Le blog</h1>
+    <p class="sous-titre">Nos conseils pour payer votre carburant moins cher, comprendre les prix à la pompe et consommer moins.</p>
+  </Fragment>
+  <div style="margin-top: 2rem">
+    <ListeArticles articles={articles} />
+  </div>
+</Layout>

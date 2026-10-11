@@ -1,23 +1,150 @@
+---
+import '@fontsource-variable/inter'
+import '@fontsource-variable/bricolage-grotesque'
+import '../styles/global.css'
+import {DESCRIPTION, GRANDES_VILLES, SITE_NAME} from "../constants.ts";
+import {absolue, editeur, filAriane, ID_SITE, serialiser, site, type Etape, type Noeud} from "../functions/schema.ts";
+
+interface Props {
+	title?: string;
+	description?: string;
+	// fil d'Ariane, de l'accueil à la page courante (sans URL) : affiché dans le bandeau et publié en schema.org
+	fil?: Etape[];
+	// type schema.org de la page : WebPage, CollectionPage, ItemPage…
+	typePage?: string;
+	// contenu principal de la page en schema.org (station, liste, article…), ajouté au graphe
+	schema?: Noeud[];
+}
+
+const {
+	title= SITE_NAME,
+	description = DESCRIPTION,
+	fil,
+	typePage = 'WebPage',
+	schema = [],
+} = Astro.props;
+
+// URL canonique : sans extension ni barre finale (build.format « file », trailingSlash « never »)
+const chemin = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '').replace(/(.)\/$/, '$1') || '/';
+const canonique = absolue(chemin);
+
+const graphe: Noeud[] = [
+	site(),
+	editeur(),
+	{
+		'@type': typePage,
+		'@id': `${canonique}#page`,
+		url: canonique,
+		name: title,
+		description,
+		inLanguage: 'fr-FR',
+		isPartOf: {'@id': ID_SITE},
+		...(fil && {breadcrumb: {'@id': `${canonique}#fil-ariane`}}),
+		...(schema[0]?.['@id'] && {mainEntity: {'@id': schema[0]['@id']}}),
+	},
+	...(fil ? [filAriane(fil, canonique)] : []),
+	...schema,
+];
+
+// lien de navigation actif, pour aria-current
+const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'page' : undefined;
+---
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+
+		<!-- Favicons -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+
+		<!-- SEO -->
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonique} />
+
+		<!-- Instructions pour les robots d'indexation -->
+		<meta name="robots" content="index, follow">
+
+		<!-- Balises Open Graph (Facebook, LinkedIn, Discord, etc.) -->
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content={SITE_NAME}>
+		<meta property="og:url" content={canonique}>
+		<meta property="og:title" content={title}>
+		<meta property="og:description" content={description}>
+		<meta property="og:locale" content="fr_FR">
+
+		<!-- Balises Twitter / X Cards (sans image de partage : carte simple) -->
+		<meta name="twitter:card" content="summary">
+		<meta name="twitter:title" content={title}>
+		<meta name="twitter:description" content={description}>
+
+		<!-- Données structurées schema.org -->
+		<script type="application/ld+json" set:html={serialiser(graphe)} />
 	</head>
 	<body>
-		<slot />
+		<div class="haut">
+			<header class="entete">
+				<div class="conteneur">
+					<a class="marque" href="/"><img src="/logo.svg" alt="" width="32" height="32" />{SITE_NAME}</a>
+					<nav aria-label="Navigation principale" class="nav-principale">
+						<a href="/communes" aria-current={rubrique('/communes')}>Communes</a>
+						<a href="/blog" aria-current={rubrique('/blog')}>Blog</a>
+					</nav>
+				</div>
+			</header>
+			{Astro.slots.has('bandeau') && (
+				<div class="bandeau">
+					<div class="conteneur">
+						{fil && (
+							<nav aria-label="Fil d'Ariane">
+								<ol class="fil-ariane">
+									{fil.map((etape) => etape.url
+										? <li><a href={etape.url}>{etape.nom}</a></li>
+										: <li aria-current="page">{etape.nom}</li>)}
+								</ol>
+							</nav>
+						)}
+						<slot name="bandeau" />
+					</div>
+				</div>
+			)}
+		</div>
+		<main>
+			<div class="conteneur">
+				<slot />
+			</div>
+		</main>
+		<footer class="pied">
+			<div class="conteneur">
+				<div class="pied-grille">
+					<div>
+						<a class="marque" href="/"><img src="/logo.svg" alt="" width="32" height="32" />{SITE_NAME}</a>
+						<p>Comparez les prix des carburants dans toutes les stations-service de France, d'après les prix officiels déclarés par les stations.</p>
+					</div>
+					<nav aria-labelledby="titre-grandes-villes">
+						<h2 id="titre-grandes-villes" class="titre-pied">Prix des carburants dans les grandes villes</h2>
+						<ul class="liens-pied">
+							{GRANDES_VILLES.map(({nom, slug}) => (
+								<li><a href={`/communes/${slug}`}>{nom}</a></li>
+							))}
+						</ul>
+					</nav>
+					<nav aria-labelledby="titre-site">
+						<h2 id="titre-site" class="titre-pied">Le site</h2>
+						<ul class="liens-pied simple">
+							<li><a href="/communes">Toutes les communes</a></li>
+							<li><a href="/blog">Blog</a></li>
+							<li><a href="/mentions-legales">Mentions légales</a></li>
+						</ul>
+					</nav>
+				</div>
+				<p class="pied-bas">
+					Prix issus des données ouvertes du ministère de l'Économie (prix-carburants.gouv.fr). Seul le prix affiché à la pompe fait foi.
+				</p>
+			</div>
+		</footer>
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>

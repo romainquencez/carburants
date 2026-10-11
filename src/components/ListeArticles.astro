@@ -1,0 +1,27 @@
+---
+import type {CollectionEntry} from 'astro:content';
+import Icone from './Icone.astro';
+import {formatDatePublication} from '../functions/format.ts';
+
+interface Props {
+  articles: CollectionEntry<'blog'>[]
+  // niveau de titre des articles, selon la page qui les affiche
+  niveau?: 'h2' | 'h3'
+}
+
+const {articles, niveau: Titre = 'h2'} = Astro.props;
+---
+<ul class="articles">
+  {articles.map((article) => (
+    <li>
+      <article class="carte article-carte">
+        <div class="article-visuel"><Icone nom={article.data.icone as any} /></div>
+        <div class="article-corps">
+          <p class="releve"><time datetime={article.data.date.toISOString().slice(0, 10)}>{formatDatePublication(article.data.date)}</time></p>
+          <Titre><a href={`/blog/${article.id}`}>{article.data.title}</a></Titre>
+          <p>{article.data.description}</p>
+        </div>
+      </article>
+    </li>
+  ))}
+</ul>

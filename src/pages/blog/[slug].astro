@@ -1,0 +1,40 @@
+---
+import {render} from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Icone from '../../components/Icone.astro';
+import getArticles from '../../functions/articles.ts';
+import {formatDatePublication} from '../../functions/format.ts';
+import {absolue, article as schemaArticle} from '../../functions/schema.ts';
+
+export async function getStaticPaths() {
+  const articles = await getArticles();
+  return articles.map((article) => ({
+    params: {slug: article.id},
+    props: {article},
+  }));
+}
+
+const {article} = Astro.props;
+const {Content} = await render(article);
+---
+<Layout title={article.data.title} description={article.data.description} fil={[{nom: 'Accueil', url: '/'}, {nom: 'Blog', url: '/blog'}, {nom: article.data.title}]} schema={[schemaArticle(article, absolue(`/blog/${article.id}`))]}>
+  <Fragment slot="bandeau">
+    <div class="prose" style="font-size: inherit">
+      <p class="surtitre"><Icone nom={article.data.icone as any} /> Conseils carburant</p>
+      <h1>{article.data.title}</h1>
+      <p class="sous-titre">{article.data.description}</p>
+      <p class="releve">Publié le <time datetime={article.data.date.toISOString().slice(0, 10)}>{formatDatePublication(article.data.date)}</time></p>
+    </div>
+  </Fragment>
+  <article class="prose" style="margin-top: 2.5rem">
+    <Content />
+  </article>
+  <aside class="appel">
+    <div>
+      <h2>Prêt à faire le plein ?</h2>
+      <p>Comparez les prix des stations autour de vous.</p>
+    </div>
+    <a class="bouton accent" href="/"><Icone nom="Search" /> Trouver une station</a>
+  </aside>
+  <p style="margin-top: 1.5rem"><a class="lien-fiche" href="/blog"><Icone nom="ArrowLeft" /> Tous les articles</a></p>
+</Layout>

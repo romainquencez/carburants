@@ -1,0 +1,164 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import BoutonsItineraire from '../../components/BoutonsItineraire.astro';
+import CartePosition from '../../components/CartePosition.astro';
+import Icone from '../../components/Icone.astro';
+import getCommunes from "../../imports/communes.ts";
+import getPointsDeVente from "../../imports/pointsDeVente.ts";
+import type {Commune, PointDeVente} from "../../interfaces.ts";
+import rechercheCommune from "../../functions/rechercheCommune.ts";
+import dernierReleve from "../../functions/dernierReleve.ts";
+import logoMarque from "../../functions/marque.ts";
+import iconeService from "../../functions/iconeService.ts";
+import {station as schemaStation, type Etape} from "../../functions/schema.ts";
+import {adresseLisible, dateLocale, formatCreneau, formatDateHeure, formatMaj, formatPrix, initiales} from "../../functions/format.ts";
+
+interface Props {
+  station: PointDeVente,
+  // commune du point de vente, pour le fil d'Ariane et le lien vers les stations voisines
+  commune: Commune | null,
+}
+
+const {station, commune} = Astro.props;
+
+export async function getStaticPaths() {
+  const communes: Commune[] = await getCommunes()
+  const pointsDeVente: PointDeVente[] = await getPointsDeVente()
+  const communeDe = rechercheCommune(communes)
+  return pointsDeVente.map((station) => ({
+    params: {
+      slug: station.slug,
+    },
+    props: {
+      station,
+      commune: communeDe(station),
+    }
+  }))
+}
+
+const titre = station.nom ?? 'Station-service';
+const logo = logoMarque(station.nom);
+const releve = dernierReleve(station);
+// les carburants que la station ne vend plus du tout n'intéressent pas l'automobiliste
+const carburants = station.carburants.filter((c) => c.rupture !== 'definitive');
+const horairesConnus = station.horairesJours.some((j) => j.ferme || j.creneaux.length > 0);
+
+// quelques stations n'ont pas de ville dans l'API : on se rabat sur leur commune
+const ville = adresseLisible(station.ville) || commune?.nom || '';
+const title = `${titre} à ${ville} : prix des carburants`;
+const fil: Etape[] = [
+  {nom: 'Accueil', url: '/'},
+  {nom: 'Communes', url: '/communes'},
+  ...(commune ? [{nom: commune.nom, url: `/communes/${commune.slug}`}] : []),
+  {nom: titre},
+];
+const description = `Prix des carburants, horaires et services de la station ${titre}, ${adresseLisible(station.adresse)} à ${ville}.`;
+---
+<Layout title={title} description={description} typePage="ItemPage" fil={fil} schema={[schemaStation(station, {detail: true})]}>
+  <Fragment slot="bandeau">
+    <div class="entete-station">
+      {logo ? (
+        <span class="logo-enseigne avec-logo"><img src={logo} alt="" width="104" height="72" /></span>
+      ) : (
+        <span class="logo-enseigne" aria-hidden="true">{initiales(titre)}</span>
+      )}
+      <div>
+        <h1>{titre}</h1>
+        <p class="sous-titre">{adresseLisible(station.adresse)}, {station.codePostal} {ville}</p>
+        <ul class="etiquettes">
+          {station.automate24 && <li class="etiquette ouvert"><Icone nom="Clock" /> Automate 24/24</li>}
+          {station.pop === 'A' && <li class="etiquette"><Icone nom="Route" /> Autoroute</li>}
+          {releve && (
+            <li class="etiquette"><Icone nom="RefreshCw" /> Relevé du <time datetime={dateLocale(releve)}>{formatDateHeure(releve)}</time></li>
+          )}
+        </ul>
+      </div>
+    </div>
+  </Fragment>
+
+  <div class="fiche">
+    <div>
+      <section aria-labelledby="titre-prix">
+        <h2 id="titre-prix">Prix des carburants</h2>
+        {carburants.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Carburant</th>
+                <th scope="col">Prix au litre</th>
+                <th scope="col">Mise à jour</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carburants.map((c) => (
+                <tr>
+                  <th scope="row"><span class={`pastille pastille-tableau carburant-${c.nom.toLowerCase()}`}>{c.nom}</span></th>
+                  {c.prix !== null && !c.rupture ? (
+                    <>
+                      <td class="nombre">{formatPrix(c.prix)}</td>
+                      <td class="note">{c.maj && <time datetime={dateLocale(c.maj)}>{formatMaj(c.maj).replace('maj ', '')}</time>}</td>
+                    </>
+                  ) : (
+                    <td colspan="2" class="rupture-tableau">En rupture</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="carte vide note">Aucun prix communiqué par cette station.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="titre-horaires">
+        <h2 id="titre-horaires">Horaires</h2>
+        {station.automate24 && (
+          <p class="automate"><Icone nom="CreditCard" /> Un automate permet de faire le plein par carte bancaire 24 heures sur 24.</p>
+        )}
+        {horairesConnus ? (
+          <table>
+            <tbody>
+              {station.horairesJours.map((j) => (
+                <tr>
+                  <th scope="row">{j.jour}</th>
+                  <td class:list={{note: j.ferme || j.creneaux.length === 0}}>
+                    {j.ferme ? 'Fermé' : j.creneaux.length > 0 ? j.creneaux.map(formatCreneau).join(', ') : 'Non communiqué'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="note">Horaires non communiqués par la station.</p>
+        )}
+      </section>
+
+      {station.services.length > 0 && (
+        <section aria-labelledby="titre-services">
+          <h2 id="titre-services">Services</h2>
+          <ul class="services">
+            {station.services.map((service) => (
+              <li><Fragment set:html={iconeService(service)} />{service}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+
+    <aside class="fiche-cote" aria-labelledby="titre-emplacement">
+      <h2 id="titre-emplacement">Emplacement</h2>
+      <CartePosition latitude={station.latitude} longitude={station.longitude} libelle={titre} />
+      <BoutonsItineraire latitude={station.latitude} longitude={station.longitude} />
+    </aside>
+  </div>
+
+  {commune && (
+    <aside class="appel">
+      <div>
+        <h2>Comparer avec les stations voisines</h2>
+        <p>Les prix des stations les plus proches de {commune.nom}.</p>
+      </div>
+      <a class="bouton accent" href={`/communes/${commune.slug}`}>Stations proches de {commune.nom} <Icone nom="ArrowRight" /></a>
+    </aside>
+  )}
+</Layout>

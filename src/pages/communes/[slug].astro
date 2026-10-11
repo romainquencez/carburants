@@ -1,0 +1,97 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import CarteStation from '../../components/CarteStation.astro';
+import Icone from '../../components/Icone.astro';
+import getCommunes from "../../imports/communes.ts";
+import type {Commune, PointDeVente} from "../../interfaces.ts";
+import getPointsDeVente from "../../imports/pointsDeVente.ts";
+import nearestN, {type PointDeVenteProche} from "../../functions/nearest.ts";
+import {adresseLisible, formatDistance, formatPrix} from "../../functions/format.ts";
+import {CARBURANTS} from "../../constants.ts";
+import {absolue, listeStations, type Etape} from "../../functions/schema.ts";
+
+interface Props {
+  commune: Commune,
+  pointsDeVente: PointDeVenteProche[],
+}
+
+const { commune, pointsDeVente } = Astro.props;
+
+export async function getStaticPaths() {
+  const communes: Commune[]= await getCommunes()
+  const pointsDeVente: PointDeVente[] = await getPointsDeVente()
+  return communes.map((commune) => ({
+    params: {
+      slug: commune.slug,
+    },
+    props: {
+      commune,
+      pointsDeVente: nearestN(commune, pointsDeVente, 5)
+    }
+  }))
+}
+
+// station la moins chère à proximité, pour chaque carburant disponible
+const moinsChers = CARBURANTS.flatMap(({nom}) => {
+  let meilleur: { prix: number, proche: PointDeVenteProche } | null = null;
+  for (const proche of pointsDeVente) {
+    const c = proche.point.carburants.find((c) => c.nom === nom);
+    if (c?.prix != null && !c.rupture && (!meilleur || c.prix < meilleur.prix)) {
+      meilleur = {prix: c.prix, proche};
+    }
+  }
+  return meilleur ? [{nom, ...meilleur}] : [];
+});
+const meilleursPrix = Object.fromEntries(moinsChers.map(({nom, prix}) => [nom, prix]));
+
+const codesPostaux = commune.codes_postaux.join(', ');
+const fil: Etape[] = [{nom: 'Accueil', url: '/'}, {nom: 'Communes', url: '/communes'}, {nom: commune.nom}];
+const title = `Prix des carburants à ${commune.nom} (${commune.codeDepartement})`;
+const description = `Comparez les prix du gazole, SP95, SP98, E10, E85 et GPLc dans les ${pointsDeVente.length} stations-service les plus proches de ${commune.nom}.`;
+---
+<Layout title={title} description={description} typePage="CollectionPage" fil={fil} schema={[listeStations(pointsDeVente.map(({point}) => point), absolue(`/communes/${commune.slug}`), `Stations-service les plus proches de ${commune.nom}`)]}>
+  <Fragment slot="bandeau">
+    <p class="surtitre"><Icone nom="MapPin" /> {codesPostaux && <>{codesPostaux} · </>}Département {commune.codeDepartement}</p>
+    <h1>Prix des carburants à {commune.nom}</h1>
+    {moinsChers.length > 0 && (
+      <section aria-labelledby="titre-moins-cher">
+        <h2 id="titre-moins-cher" class="titre-libelle">Le moins cher à proximité</h2>
+        <ul class="meilleurs-prix">
+          {moinsChers.map(({nom, prix, proche}) => (
+            <li>
+              <a class="meilleur-prix" href={`#station-${proche.point.id}`}>
+                <span class={`pastille carburant-${nom.toLowerCase()}`}>{nom}</span>
+                <span class="valeur">{formatPrix(prix)}</span>
+                <span class="station-nom">{proche.point.nom ?? adresseLisible(proche.point.adresse)} · {formatDistance(proche.distanceKm)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </Fragment>
+
+  {pointsDeVente.length === 0 ? (
+    <p class="carte vide note">Aucune station-service trouvée à proximité de {commune.nom}.</p>
+  ) : (
+    <section aria-labelledby="titre-stations">
+      <div class="section-titre">
+        <h2 id="titre-stations">Les {pointsDeVente.length} stations les plus proches</h2>
+        <p class="note" style="margin: 0">À vol d'oiseau depuis le centre · prix au litre</p>
+      </div>
+      <ul class="stations">
+        {pointsDeVente.map(({point, distanceKm}) => (
+          <li><CarteStation station={point} distanceKm={distanceKm} meilleursPrix={meilleursPrix} /></li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <aside class="appel">
+    <div>
+      <h2>Vous n'êtes pas à {commune.nom} ?</h2>
+      <p>Trouvez les stations les moins chères de n'importe quelle commune.</p>
+    </div>
+    <a class="bouton accent" href="/"><Icone nom="Search" /> Rechercher une commune</a>
+  </aside>
+</Layout>

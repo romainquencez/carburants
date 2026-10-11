@@ -1,0 +1,42 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import type {Commune} from "../../interfaces.ts";
+import getCommunes from "../../imports/communes.ts";
+
+const communes: Commune[]= await getCommunes()
+
+// première lettre sans accent ni ligature : « Écully » est rangée avec les E, « Œting » avec les O
+const initiale = (nom: string) =>
+  nom[0].normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/œ/i, 'O').replace(/æ/i, 'A').toUpperCase();
+
+// communes triées par ordre alphabétique et regroupées par initiale
+const groupes = new Map<string, Commune[]>();
+for (const commune of communes.toSorted((a, b) => a.nom.localeCompare(b.nom, 'fr'))) {
+  const lettre = initiale(commune.nom);
+  if (!groupes.has(lettre)) groupes.set(lettre, []);
+  groupes.get(lettre)!.push(commune);
+}
+---
+<Layout title="Liste des communes" description="Toutes les communes de France : choisissez la vôtre pour comparer les prix des carburants dans les stations-service les plus proches." typePage="CollectionPage" fil={[{nom: 'Accueil', url: '/'}, {nom: 'Communes'}]}>
+  <Fragment slot="bandeau">
+    <h1>Toutes les communes</h1>
+    <p class="sous-titre">Choisissez une commune pour comparer les prix de ses stations-service, ou <a href="/">recherchez-la par son nom</a>.</p>
+  </Fragment>
+  <nav class="barre-lettres" aria-label="Aller à la lettre">
+    <ul>
+      {[...groupes.keys()].map((lettre) => (
+        <li><a href={`#lettre-${lettre}`}>{lettre}</a></li>
+      ))}
+    </ul>
+  </nav>
+  {[...groupes].map(([lettre, communesLettre]) => (
+    <section aria-labelledby={`lettre-${lettre}`}>
+      <h2 id={`lettre-${lettre}`} class="titre-lettre">{lettre}</h2>
+      <ul class="liens">
+        {communesLettre.map((commune) => (
+            <li><a href={`/communes/${commune.slug}`}>{commune.nom}</a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Layout>

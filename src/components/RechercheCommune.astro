@@ -1,0 +1,184 @@
+---
+// Recherche d'une commune par nom ou code postal, et géolocalisation.
+// Les suggestions viennent de l'API geo.api.gouv.fr (la même source que les pages communes).
+// Sans JavaScript, le formulaire mène à la liste des communes.
+import Icone from './Icone.astro';
+---
+<form class="recherche" role="search" action="/communes" data-recherche>
+  <label for="recherche-commune">Commune ou code postal</label>
+  <div class="recherche-ligne">
+    <div class="recherche-champ">
+      <Icone nom="Search" />
+      <input
+        id="recherche-commune"
+        type="search"
+        name="q"
+        placeholder="Ex. Lyon, Saint-Malo, 89100…"
+        autocomplete="off"
+        spellcheck="false"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="recherche-suggestions"
+        aria-describedby="recherche-statut"
+      />
+      <ul id="recherche-suggestions" class="recherche-suggestions" role="listbox" aria-label="Communes trouvées" hidden></ul>
+    </div>
+    <button type="button" class="bouton accent" data-geolocaliser hidden>
+      <Icone nom="LocateFixed" />
+      Me géolocaliser
+    </button>
+  </div>
+  <p id="recherche-statut" class="recherche-statut" role="status"></p>
+</form>
+
+<script>
+  import slugCommune from '../functions/slugCommune.ts';
+
+  const API = 'https://geo.api.gouv.fr/communes';
+  interface CommuneAPI { nom: string, codeDepartement: string, codesPostaux?: string[], population?: number }
+
+  const form = document.querySelector<HTMLFormElement>('[data-recherche]')!;
+  const champ = form.querySelector<HTMLInputElement>('input')!;
+  const liste = form.querySelector<HTMLUListElement>('[role="listbox"]')!;
+  const statut = form.querySelector<HTMLParagraphElement>('[role="status"]')!;
+  const boutonGeo = form.querySelector<HTMLButtonElement>('[data-geolocaliser]')!;
+
+  const urlCommune = (c: CommuneAPI) => `/communes/${slugCommune(c.nom, c.codeDepartement)}`;
+
+  let resultats: CommuneAPI[] = [];
+  let actif = -1;
+  let requete: AbortController | null = null;
+  let minuterie: ReturnType<typeof setTimeout>;
+
+  function fermer() {
+    liste.hidden = true;
+    champ.setAttribute('aria-expanded', 'false');
+    champ.removeAttribute('aria-activedescendant');
+    actif = -1;
+  }
+
+  function afficher() {
+    liste.replaceChildren(...resultats.map((c, i) => {
+      const option = document.createElement('li');
+      option.id = `suggestion-${i}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(i === actif));
+      const cp = c.codesPostaux?.[0] ?? c.codeDepartement;
+      option.innerHTML = `<span></span> <span class="detail"></span>`;
+      option.children[0].textContent = c.nom;
+      option.children[1].textContent = c.codesPostaux && c.codesPostaux.length > 1 ? `${cp}…` : cp;
+      // mousedown plutôt que click : se déclenche avant que le champ perde le focus
+      option.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        location.href = urlCommune(c);
+      });
+      return option;
+    }));
+    const ouvert = resultats.length > 0;
+    liste.hidden = !ouvert;
+    champ.setAttribute('aria-expanded', String(ouvert));
+    if (actif >= 0) champ.setAttribute('aria-activedescendant', `suggestion-${actif}`);
+    else champ.removeAttribute('aria-activedescendant');
+  }
+
+  // vide les suggestions : Entrée ne doit pas mener à un résultat d'une saisie précédente
+  function vider(message: string) {
+    resultats = [];
+    statut.textContent = message;
+    fermer();
+  }
+
+  async function rechercher(saisie: string) {
+    requete?.abort();
+    const texte = saisie.trim();
+    if (texte.length < 2) return vider('');
+    const parCodePostal = /^\d{5}$/.test(texte);
+    const params = new URLSearchParams({fields: 'nom,codeDepartement,codesPostaux,population'});
+    if (parCodePostal) {
+      // l'API ignore le tri par population pour un code postal : on trie nous-mêmes
+      params.set('codePostal', texte);
+    } else if (/^\d+$/.test(texte)) {
+      return vider('Saisissez le code postal complet (5 chiffres).');
+    } else {
+      params.set('limit', '8');
+      // l'API ne comprend pas les abréviations « St » et « Ste » (« st malo », « Ste-Maxime »)
+      params.set('nom', texte.replace(/\b(st|ste)\.?[\s-]+/gi, (_, abr) => (abr.toLowerCase() === 'ste' ? 'sainte ' : 'saint ')));
+      params.set('boost', 'population');
+    }
+
+    requete = new AbortController();
+    try {
+      const reponse = await fetch(`${API}?${params}`, {signal: requete.signal});
+      const communes: CommuneAPI[] = await reponse.json();
+      resultats = parCodePostal
+        ? communes.toSorted((a, b) => (b.population ?? 0) - (a.population ?? 0)).slice(0, 8)
+        : communes;
+      actif = -1;
+      statut.textContent = resultats.length === 0
+        ? 'Aucune commune trouvée.'
+        : `${resultats.length} commune${resultats.length > 1 ? 's' : ''} trouvée${resultats.length > 1 ? 's' : ''}.`;
+      afficher();
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+      vider('La recherche est indisponible pour le moment.');
+    }
+  }
+
+  champ.addEventListener('input', () => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => rechercher(champ.value), 200);
+  });
+
+  champ.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (resultats.length === 0) return;
+      e.preventDefault();
+      const pas = e.key === 'ArrowDown' ? 1 : -1;
+      actif = (actif + pas + resultats.length) % resultats.length;
+      afficher();
+    } else if (e.key === 'Escape') {
+      fermer();
+    }
+  });
+
+  champ.addEventListener('blur', fermer);
+  champ.addEventListener('focus', () => { if (resultats.length > 0) afficher(); });
+
+  // Entrée : la suggestion sélectionnée, sinon la première
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const choix = resultats[actif] ?? resultats[0];
+    if (choix) location.href = urlCommune(choix);
+    else rechercher(champ.value);
+  });
+
+  // géolocalisation : commune qui contient la position (recherche inverse de l'API)
+  if ('geolocation' in navigator) {
+    boutonGeo.hidden = false;
+    boutonGeo.addEventListener('click', () => {
+      boutonGeo.disabled = true;
+      statut.textContent = 'Localisation en cours…';
+      navigator.geolocation.getCurrentPosition(async ({coords}) => {
+        try {
+          const params = new URLSearchParams({lat: String(coords.latitude), lon: String(coords.longitude), fields: 'nom,codeDepartement'});
+          const [commune]: CommuneAPI[] = await (await fetch(`${API}?${params}`)).json();
+          if (commune) {
+            statut.textContent = `Vous êtes à ${commune.nom}, redirection…`;
+            location.href = urlCommune(commune);
+            return;
+          }
+          statut.textContent = 'Votre position ne semble pas être en France.';
+        } catch {
+          statut.textContent = 'Impossible de trouver votre commune pour le moment.';
+        }
+        boutonGeo.disabled = false;
+      }, (erreur) => {
+        statut.textContent = erreur.code === erreur.PERMISSION_DENIED
+          ? 'Vous avez refusé la géolocalisation. Recherchez votre commune par son nom.'
+          : 'Votre position est indisponible. Recherchez votre commune par son nom.';
+        boutonGeo.disabled = false;
+      }, {timeout: 10000, maximumAge: 300000});
+    });
+  }
+</script>

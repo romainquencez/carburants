@@ -1,0 +1,15 @@
+---
+// Icône Lucide intégrée au HTML à la compilation (aucun JavaScript), décorative pour les lecteurs d'écran
+import * as icones from 'lucide-static';
+
+interface Props {
+  // nom Lucide en PascalCase, ex. « MapPin » (liste : https://lucide.dev/icons)
+  nom: keyof typeof icones
+  class?: string
+}
+
+const {nom, class: classe = 'icone'} = Astro.props;
+if (typeof icones[nom] !== 'string') throw new Error(`Icône Lucide inconnue : « ${nom} »`);
+const svg = (icones[nom] as string).replace('<svg', `<svg aria-hidden="true" focusable="false" class="${classe}"`).replace(/\sclass="lucide[^"]*"/, '');
+---
+<Fragment set:html={svg} />

@@ -1,0 +1,16 @@
+---
+import Icone from './Icone.astro';
+
+interface Props {
+  latitude: number
+  longitude: number
+}
+
+const {latitude, longitude} = Astro.props;
+const itineraireGoogle = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
+const itineraireWaze = `https://waze.com/ul?ll=${latitude},${longitude}&navigate=yes`;
+---
+<div class="actions">
+  <a class="bouton" href={itineraireGoogle} target="_blank" rel="noopener"><Icone nom="Map" /> Itinéraire Google Maps</a>
+  <a class="bouton" href={itineraireWaze} target="_blank" rel="noopener"><Icone nom="Navigation" /> Itinéraire Waze</a>
+</div>

@@ -1,0 +1,77 @@
+---
+import type {PointDeVente} from "../interfaces.ts";
+import {adresseLisible, dateLocale, formatDateHeure, formatDistance, formatPrix, formatMaj, initiales} from "../functions/format.ts";
+import logoMarque from "../functions/marque.ts";
+import BoutonsItineraire from "./BoutonsItineraire.astro";
+import Icone from "./Icone.astro";
+import dernierReleve from "../functions/dernierReleve.ts";
+
+interface Props {
+  station: PointDeVente
+  distanceKm: number
+  // prix le plus bas du voisinage, par carburant, pour mettre en avant les meilleures offres
+  meilleursPrix: Record<string, number>
+}
+
+const {station, distanceKm, meilleursPrix} = Astro.props;
+const titre = station.nom ?? 'Station-service';
+const logo = logoMarque(station.nom);
+// les carburants que la station ne vend plus du tout n'intéressent pas l'automobiliste
+const carburants = station.carburants.filter((c) => c.rupture !== 'definitive');
+const releve = dernierReleve(station);
+const fiche = `/points-de-vente/${station.slug}`;
+---
+<article class="carte station" id={`station-${station.id}`}>
+  <div class="station-entete">
+    {logo ? (
+      <span class="logo-enseigne avec-logo"><img src={logo} alt="" width="80" height="52" loading="lazy" decoding="async" /></span>
+    ) : (
+      <span class="logo-enseigne" aria-hidden="true">{initiales(titre)}</span>
+    )}
+    <div class="station-infos">
+      <h3><a href={fiche}>{titre}</a></h3>
+      <p class="adresse">{adresseLisible(station.adresse)}, {station.codePostal} {adresseLisible(station.ville)}</p>
+      {(station.automate24 || station.pop === 'A') && (
+        <ul class="etiquettes">
+          {station.automate24 && <li class="etiquette ouvert"><Icone nom="Clock" /> Automate 24/24</li>}
+          {station.pop === 'A' && <li class="etiquette"><Icone nom="Route" /> Autoroute</li>}
+        </ul>
+      )}
+    </div>
+    <span class="distance"><Icone nom="MapPin" />{formatDistance(distanceKm)}</span>
+  </div>
+
+  {carburants.length > 0 ? (
+    <ul class="tarifs">
+      {carburants.map((c) => {
+        const meilleur = c.prix !== null && !c.rupture && c.prix === meilleursPrix[c.nom];
+        return (
+          <li class:list={['tarif', {meilleur}]}>
+            {meilleur && <span class="badge-meilleur">Moins cher<span class="sr-only"> à proximité</span></span>}
+            <span class={`pastille carburant-${c.nom.toLowerCase()}`}>{c.nom}</span>
+            {c.prix !== null && !c.rupture ? (
+              <>
+                <span class="valeur">{formatPrix(c.prix)}</span>
+                {c.maj && <span class="maj">{formatMaj(c.maj)}</span>}
+              </>
+            ) : (
+              <span class="rupture">En rupture</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  ) : (
+    <p class="note" style="padding: 0 1.25rem">Aucun prix communiqué par cette station.</p>
+  )}
+
+  <div class="station-pied">
+    <BoutonsItineraire latitude={station.latitude} longitude={station.longitude} />
+    <div>
+      {releve && (
+        <p class="releve"><Icone nom="Clock" /> Relevé du <time datetime={dateLocale(releve)}>{formatDateHeure(releve)}</time></p>
+      )}
+      <a class="lien-fiche" href={fiche}>Horaires et services <Icone nom="ArrowRight" /><span class="sr-only"> de {titre}</span></a>
+    </div>
+  </div>
+</article>

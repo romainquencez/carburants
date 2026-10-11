@@ -1,0 +1,85 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {SITE_NAME, URL} from '../constants.ts';
+---
+<Layout title={`Mentions légales - ${SITE_NAME}`} description={`Mentions légales, sources des données et confidentialité du site ${SITE_NAME}.`} fil={[{nom: 'Accueil', url: '/'}, {nom: 'Mentions légales'}]}>
+  <Fragment slot="bandeau">
+    <h1>Mentions légales</h1>
+    <p class="sous-titre">Éditeur, sources des données et confidentialité.</p>
+  </Fragment>
+
+  <article class="prose" style="margin-top: 1rem">
+
+    <h2>Éditeur du site</h2>
+    <p>
+      Le site <a href={URL}>{URL.replace('https://', '')}</a> est édité par :<br />
+      <mark class="a-completer">[À compléter : nom de la personne ou raison sociale, forme juridique, capital social]</mark><br />
+      <mark class="a-completer">[À compléter : adresse du siège]</mark><br />
+      <mark class="a-completer">[À compléter : SIREN / RCS, numéro de TVA intracommunautaire]</mark><br />
+      Contact : <mark class="a-completer">[À compléter : adresse e-mail]</mark>
+    </p>
+    <p>Directeur de la publication : <mark class="a-completer">[À compléter : nom]</mark></p>
+
+    <h2>Hébergement</h2>
+    <p>
+      <mark class="a-completer">[À compléter : nom de l'hébergeur, adresse, numéro de téléphone]</mark>
+    </p>
+
+    <h2>Sources des données</h2>
+    <ul>
+      <li>
+        <strong>Prix des carburants, horaires et services des stations</strong> : ministère de l'Économie, jeu de données « Prix des carburants en France - Flux instantané »
+        publié sur <a href="https://data.economie.gouv.fr/explore/dataset/prix-des-carburants-en-france-flux-instantane-v2/">data.economie.gouv.fr</a>
+        sous Licence Ouverte (Etalab). Les prix sont déclarés par les stations elles-mêmes sur
+        <a href="https://www.prix-carburants.gouv.fr/">prix-carburants.gouv.fr</a>.
+      </li>
+      <li>
+        <strong>Communes</strong> : <a href="https://geo.api.gouv.fr/">API Découpage administratif</a> (geo.api.gouv.fr), sous Licence Ouverte (Etalab).
+      </li>
+      <li>
+        <strong>Cartes</strong> : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>,
+        données sous licence ODbL, affichées avec la bibliothèque <a href="https://leafletjs.com/">Leaflet</a>.
+      </li>
+      <li>
+        <strong>Icônes</strong> : <a href="https://lucide.dev/">Lucide</a>, sous licence ISC.
+      </li>
+    </ul>
+
+    <h2>Exactitude des informations</h2>
+    <p>
+      Les prix sont fournis à titre indicatif. Ils dépendent des déclarations des stations, qui peuvent tarder à les mettre
+      à jour : la date du dernier relevé est indiquée pour chaque station. Seul le prix affiché à la pompe fait foi.
+      {SITE_NAME} ne peut être tenu responsable d'un écart entre les prix affichés sur le site et ceux pratiqués en station.
+    </p>
+
+    <h2>Propriété intellectuelle</h2>
+    <p>
+      Les noms et logos des enseignes de stations-service sont des marques appartenant à leurs propriétaires respectifs.
+      Ils sont utilisés uniquement pour identifier les stations et n'impliquent aucun partenariat avec ces enseignes.
+    </p>
+
+    <h2>Données personnelles et cookies</h2>
+    <p>
+      Le site ne nécessite aucun compte, ne dépose pas de cookie et ne collecte pas de données personnelles.
+      Certaines fonctionnalités font appel à des services tiers, qui reçoivent votre adresse IP lors de leur utilisation :
+    </p>
+    <ul>
+      <li>
+        <strong>Recherche de commune et géolocalisation</strong> : le texte saisi, ou votre position si vous cliquez sur
+        « Me géolocaliser » et l'acceptez, est envoyé à l'API geo.api.gouv.fr, opérée par l'État, uniquement pour trouver
+        la commune correspondante. Votre position n'est pas conservée par {SITE_NAME}.
+      </li>
+      <li>
+        <strong>Cartes</strong> : les fonds de carte des fiches stations sont chargés depuis les serveurs d'OpenStreetMap.
+      </li>
+      <li>
+        <strong>Itinéraires</strong> : les boutons « Itinéraire Google Maps » et « Itinéraire Waze » ouvrent ces services,
+        soumis à leurs propres conditions et politiques de confidentialité.
+      </li>
+    </ul>
+    <p>
+      Pour toute question sur vos données, vous pouvez écrire à <mark class="a-completer">[À compléter : adresse e-mail]</mark>
+      et, si nécessaire, saisir la <a href="https://www.cnil.fr/">CNIL</a>.
+    </p>
+  </article>
+</Layout>
