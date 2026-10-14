@@ -1,5 +1,5 @@
 export const SITE_NAME = "Où faire mon plein";
-export const URL = "https://www.ou-faire-mon-plein.fr"
+export const URL = "https://ou-faire-mon-plein.fr"
 export const DESCRIPTION = "Prix des carburants par région, département et commune.";
 
 // carburants dans l'ordre d'affichage, avec le préfixe des champs de l'API
