@@ -2,7 +2,7 @@
 import '@fontsource-variable/inter'
 import '@fontsource-variable/bricolage-grotesque'
 import '../styles/global.css'
-import {DESCRIPTION, GRANDES_VILLES, SITE_NAME} from "../constants.ts";
+import {DESCRIPTION, GRANDES_VILLES, SITE_NAME, URL} from "../constants.ts";
 import {formatGeneration} from "../functions/format.ts";
 import {absolue, editeur, filAriane, ID_SITE, serialiser, site, type Etape, type Noeud} from "../functions/schema.ts";
 
@@ -108,6 +108,11 @@ const rubrique = (chemin: string) => Astro.url.pathname.startsWith(chemin) ? 'pa
 		<meta name="twitter:card" content="summary">
 		<meta name="twitter:title" content={title}>
 		<meta name="twitter:description" content={description}>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image" content={`${URL}/og-image.png`} />
+		<meta property="og:image" content={`${URL}/og-image.png`} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
 
 		<!-- Données structurées schema.org -->
 		<script type="application/ld+json" set:html={serialiser(graphe)} />
