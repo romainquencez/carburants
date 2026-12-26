@@ -2,6 +2,8 @@
 
 Code source de [ou-faire-le-plein.fr](https://ou-faire-le-plein.fr), un site pour comparer les prix des carburants dans les stations-service françaises : gazole, SP95, E10, SP98, E85 et GPLc.
 
+<img width="1496" height="752" alt="Capture d’écran 2026-12-26 à 17 55 04" src="https://github.com/user-attachments/assets/b300b349-4d0c-4b6e-8095-f8cc0231d4d3" />
+
 ## Fonctionnalités
 
 - Recherche par nom de commune, code postal ou géolocalisation
